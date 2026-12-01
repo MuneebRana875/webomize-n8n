@@ -1,15 +1,38 @@
 import fs from 'fs';
+import puppeteer from 'puppeteer';
 
 const pastTopics = JSON.parse(fs.readFileSync('./topics.json', 'utf8'));
 
-const DAILY_ANGLES = [
-  'Myth vs Reality in Web Development & Software Scaling',
-  'Practical AI Chatbot & Automation Workflow for Businesses',
-  'Website Speed, Core Web Vitals & Conversion Optimization Tip',
-  'White-Label Software Development & Agency Scaling Insight',
-  'Modern Full-Stack Architecture (MERN / Next.js / Cloud) Best Practice',
-  'SEO & Answer Engine Optimization (AEO) for Modern Websites',
-  'Real-World Problem & How Custom Software Solves It'
+// 7-Day Agency Founder & Tech Growth Curriculum
+const DAILY_PILLARS = [
+  {
+    tag: 'AI AUTOMATION & AGENTS',
+    focus: 'Practical AI agents, voice/WhatsApp bots, and workflow automations that save businesses 20+ hours/week and generate high-ticket retainers for agencies.'
+  },
+  {
+    tag: 'AGENCY SCALING & CLIENTS',
+    focus: 'Client acquisition systems, outbound frameworks, white-label delivery models, and closing $3k-$15k software deals without competing on price.'
+  },
+  {
+    tag: 'WEB PERFORMANCE & CRO',
+    focus: 'Core Web Vitals, sub-second load speeds, UI/UX psychology, and conversion rate optimization tricks that turn passive website traffic into booked calls.'
+  },
+  {
+    tag: 'FULL-STACK ARCHITECTURE',
+    focus: 'Modern MERN, Next.js, API scaling, database indexing, and cloud deployment shortcuts every CTO and software agency owner should implement.'
+  },
+  {
+    tag: 'SEO & AI SEARCH (AEO)',
+    focus: 'Ranking businesses on Google AND ChatGPT/Perplexity/Gemini using technical schema, programmatic SEO, and Answer Engine Optimization.'
+  },
+  {
+    tag: 'SAAS & MVP ENGINEERING',
+    focus: 'How founders launch profitable MVPs in 3 weeks instead of 6 months—tech stack shortcuts, payment/auth setup, and avoiding over-engineering.'
+  },
+  {
+    tag: 'TECH MYTHS VS REALITY',
+    focus: 'Contrarian truths about custom software vs no-code, hiring developers, technical debt, and why most agency websites fail to convert.'
+  }
 ];
 
 async function getTrendingTechContext() {
@@ -18,28 +41,34 @@ async function getTrendingTechContext() {
     const articles = await res.json();
     return articles.map(a => a.title).join(' | ');
   } catch {
-    return 'AI agents, modern web performance, SaaS architecture';
+    return 'AI agents, SaaS scaling, Next.js performance, B2B growth';
   }
 }
 
 async function generatePost() {
-  const todayAngle = DAILY_ANGLES[new Date().getDay()];
+  const pillar = DAILY_PILLARS[new Date().getDay()];
   const trendingContext = await getTrendingTechContext();
 
-  const prompt = `You are the Creative Content Director for Webomize (a full-stack web development, AI chatbot, and white-label software agency).
+  const prompt = `You are the Founder & Chief Strategist at Webomize (a premier Full-Stack Web Development, AI Chatbot/Automation, and White-Label Software Agency).
 
-Today's Content Angle: "${todayAngle}"
-Current Developer Community Trends for Inspiration: "${trendingContext}"
-Previously Used Topics (DO NOT REPEAT): ${JSON.stringify(pastTopics.slice(-40))}
+Today's Pillar: "${pillar.tag}"
+Strategic Angle: "${pillar.focus}"
+Live Developer Trends for Inspiration: "${trendingContext}"
+Already Used Topics (NEVER REPEAT): ${JSON.stringify(pastTopics.slice(-50))}
 
-Brainstorm ONE brand-new, high-value, actionable knowledge post idea that founders, business owners, or digital agencies will genuinely learn from.
+Create ONE top-tier, high-signal, original post tailored for software/AI agency owners, tech founders, and business leaders looking to grow revenue and engineer better systems. Zero generic fluff—give real frameworks, numbers, or architectural tricks.
 
 Return ONLY valid JSON with these exact keys:
 {
   "topic": "Short 4-6 word unique topic title",
-  "image_prompt": "Minimalist modern 3D isometric tech illustration on dark navy background, glowing cyan and electric blue accents, clean corporate aesthetic, no text, no letters",
-  "linkedin_post": "150-200 word insightful B2B post with a strong hook, 3 bullet takeaways, and 3 relevant hashtags",
-  "meta_caption": "60-90 word punchy, practical caption for Instagram and Facebook ending with a subtle CTA to message Webomize and 5 relevant hashtags"
+  "badge": "${pillar.tag}",
+  "headline": "Bold, high-impact 6-9 word headline for the graphic card (highlight the core payoff)",
+  "bullet_1": "Actionable trick/metric #1 (max 9 words)",
+  "bullet_2": "Actionable trick/metric #2 (max 9 words)",
+  "bullet_3": "Actionable trick/metric #3 (max 9 words)",
+  "pro_tip": "One sharp 10-14 word bottom takeaway line",
+  "linkedin_post": "160-210 word authoritative B2B post with a scroll-stopping hook, 3 tactical bullet points with specifics, a founder insight, and 3 hashtags",
+  "meta_caption": "70-100 word crisp, high-value caption for Instagram & Facebook with 3 quick takeaways, a subtle CTA to DM Webomize to build/scale their system, and 5 targeted hashtags"
 }`;
 
   const modelsRes = await fetch('https://api.groq.com/openai/v1/models', {
@@ -48,10 +77,10 @@ Return ONLY valid JSON with these exact keys:
   const modelsData = await modelsRes.json();
   const availableIds = (modelsData.data || []).map(m => m.id);
   const preferredModels = [
+    'openai/gpt-oss-120b',
     'llama-3.3-70b-specdec',
     'meta-llama/llama-4-scout-17b-16e-instruct',
     'meta-llama/llama-4-maverick-17b-128e-instruct',
-    'qwen-qwq-32b',
     'llama-3.1-8b-instant'
   ];
   const selectedModel = preferredModels.find(m => availableIds.includes(m))
@@ -79,37 +108,212 @@ Return ONLY valid JSON with these exact keys:
   return JSON.parse(data.choices[0].message.content);
 }
 
-// Image ko pehle khud download karke verify karna + public static URL banana
-async function prepareImage(promptText) {
-  const pollinationsUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(promptText)}?width=1080&height=1080&nologo=true&seed=${Date.now()}`;
-  try {
-    const res = await fetch(pollinationsUrl);
-    const contentType = res.headers.get('content-type') || '';
-    if (res.ok && contentType.startsWith('image/')) {
-      const buffer = Buffer.from(await res.arrayBuffer());
-      // Temp file host par upload taake Instagram ko direct fast .jpg URL mile
-      const form = new FormData();
-      form.append('reqtype', 'fileupload');
-      form.append('time', '1h');
-      form.append('fileToUpload', new Blob([buffer], { type: 'image/jpeg' }), 'post.jpg');
-      const hostRes = await fetch('https://litterbox.catbox.moe/resources/internals/api.php', {
-        method: 'POST',
-        body: form
-      });
-      const hostedUrl = (await hostRes.text()).trim();
-      if (hostedUrl.startsWith('https://')) {
-        return { buffer, publicUrl: hostedUrl };
-      }
-    }
-  } catch (err) {
-    console.log('Pollinations fallback triggered:', err.message);
+// Webomize Brand Color Palette (#060B19 Navy, #2563EB Royal Blue, #38BDF8 Cyan) + Real Logo Render
+async function renderWebomizeCard(post) {
+  let logoHtml = `<div class="logo-fallback">W</div>`;
+  if (fs.existsSync('./logo.png')) {
+    const logoBase64 = fs.readFileSync('./logo.png').toString('base64');
+    logoHtml = `<img src="data:image/png;base64,${logoBase64}" class="brand-logo" />`;
   }
 
-  // Fallback high-res tech image agar Pollinations slow ho
-  const fallbackUrl = `https://picsum.photos/seed/${Date.now()}/1080/1080.jpg`;
-  const fbRes = await fetch(fallbackUrl);
-  const buffer = Buffer.from(await fbRes.arrayBuffer());
-  return { buffer, publicUrl: fbRes.url };
+  const html = `<!DOCTYPE html>
+<html>
+<head>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1080px;
+    height: 1080px;
+    background: radial-gradient(circle at 85% 15%, rgba(37, 99, 235, 0.28) 0%, rgba(6, 11, 25, 1) 55%),
+                radial-gradient(circle at 15% 88%, rgba(56, 189, 248, 0.18) 0%, rgba(6, 11, 25, 1) 50%),
+                #060B19;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
+    color: #F8FAFC;
+    padding: 68px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+  }
+  .grid-overlay {
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(rgba(56, 189, 248, 0.05) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
+    background-size: 54px 54px;
+    pointer-events: none;
+  }
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 2;
+  }
+  .brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+  .brand-logo {
+    width: 68px;
+    height: 68px;
+    object-fit: contain;
+    border-radius: 14px;
+  }
+  .logo-fallback {
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #2563EB, #38BDF8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    font-weight: 900;
+  }
+  .brand-name {
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    color: #FFFFFF;
+  }
+  .brand-sub {
+    font-size: 15px;
+    color: #94A3B8;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .pill {
+    background: rgba(37, 99, 235, 0.2);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #38BDF8;
+    padding: 12px 24px;
+    border-radius: 999px;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+  }
+  .main-card {
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(56, 189, 248, 0.22);
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
+    border-radius: 32px;
+    padding: 56px;
+    z-index: 2;
+  }
+  .headline {
+    font-size: 54px;
+    font-weight: 800;
+    line-height: 1.18;
+    letter-spacing: -0.8px;
+    background: linear-gradient(180deg, #FFFFFF 40%, #BAE6FD 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 40px;
+  }
+  .bullets {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  .bullet-item {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    background: rgba(30, 41, 59, 0.65);
+    border-left: 5px solid #2563EB;
+    padding: 20px 26px;
+    border-radius: 16px;
+    font-size: 26px;
+    font-weight: 600;
+    color: #E2E8F0;
+  }
+  .num {
+    min-width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #2563EB, #38BDF8);
+    color: #FFFFFF;
+    font-size: 20px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid rgba(148, 163, 184, 0.2);
+    padding-top: 26px;
+    z-index: 2;
+  }
+  .pro-tip {
+    font-size: 21px;
+    color: #38BDF8;
+    font-weight: 600;
+    max-width: 740px;
+  }
+  .cta-tag {
+    font-size: 19px;
+    font-weight: 700;
+    color: #FFFFFF;
+    background: #2563EB;
+    padding: 12px 24px;
+    border-radius: 12px;
+  }
+</style>
+</head>
+<body>
+  <div class="grid-overlay"></div>
+  <div class="header">
+    <div class="brand-wrap">
+      ${logoHtml}
+      <div>
+        <div class="brand-name">Webomize</div>
+        <div class="brand-sub">Software & AI Agency</div>
+      </div>
+    </div>
+    <div class="pill">${post.badge}</div>
+  </div>
+
+  <div class="main-card">
+    <div class="headline">${post.headline}</div>
+    <div class="bullets">
+      <div class="bullet-item"><span class="num">01</span><span>${post.bullet_1}</span></div>
+      <div class="bullet-item"><span class="num">02</span><span>${post.bullet_2}</span></div>
+      <div class="bullet-item"><span class="num">03</span><span>${post.bullet_3}</span></div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="pro-tip">💡 ${post.pro_tip}</div>
+    <div class="cta-tag">@webomize_official</div>
+  </div>
+</body>
+</html>`;
+
+  const browser = await puppeteer.launch({
+    args: ['--no-sandbox', '--disable-setuid-sandbox']
+  });
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1080, height: 1080, deviceScaleFactor: 1 });
+  await page.setContent(html, { waitUntil: 'networkidle0' });
+  const buffer = await page.screenshot({ type: 'jpeg', quality: 95 });
+  await browser.close();
+
+  // Static fast host for Instagram API
+  const form = new FormData();
+  form.append('reqtype', 'fileupload');
+  form.append('time', '1h');
+  form.append('fileToUpload', new Blob([buffer], { type: 'image/jpeg' }), 'webomize-post.jpg');
+  const hostRes = await fetch('https://litterbox.catbox.moe/resources/internals/api.php', {
+    method: 'POST',
+    body: form
+  });
+  const publicUrl = (await hostRes.text()).trim();
+  return { buffer, publicUrl };
 }
 
 async function publishToFacebook(imageBuffer, caption) {
@@ -205,8 +409,8 @@ async function main() {
   const post = await generatePost();
   console.log('Generated New Idea:', post.topic);
 
-  const { buffer, publicUrl } = await prepareImage(post.image_prompt);
-  console.log('Prepared Image URL:', publicUrl);
+  const { buffer, publicUrl } = await renderWebomizeCard(post);
+  console.log('Rendered Branded Card:', publicUrl);
 
   await Promise.allSettled([
     publishToFacebook(buffer, post.meta_caption),
