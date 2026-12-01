@@ -223,7 +223,35 @@ async function renderWebomizeCard(post) {
   const buffer = await page.screenshot({ type: 'jpeg', quality: 95 });
   await browser.close();
 
-  fs.writeFileSync('./latest-post.jpg', buffer);
+  // Unique timestamped filename taake Instagram par kabhi purani cached image na aaye
+  const fileName = `posts/post-${Date.now()}.jpg`;
+  fs.mkdirSync('./posts', { recursive: true });
+  fs.writeFileSync(`./${fileName}`, buffer);
+
+  const repo = process.env.GITHUB_REPOSITORY || 'MuneebRana875/webomize-n8n';
+  const ghToken = process.env.GITHUB_TOKEN;
+  const apiUrl = `https://api.github.com/repos/${repo}/contents/${fileName}`;
+
+  const uploadRes = await fetch(apiUrl, {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${ghToken}`,
+      'Content-Type': 'application/json',
+      'User-Agent': 'WebomizeBot'
+    },
+    body: JSON.stringify({
+      message: `Upload ${fileName}`,
+      content: buffer.toString('base64')
+    })
+  });
+  const uploadData = await uploadRes.json();
+  const commitSha = uploadData.commit?.sha || 'main';
+  const publicUrl = `https://raw.githubusercontent.com/${repo}/${commitSha}/${fileName}`;
+
+  await new Promise(r => setTimeout(r, 3000));
+
+  return { buffer, publicUrl };
+}
 
 async function publishToFacebook(imageBuffer, caption) {
   const pageId = process.env.FB_PAGE_ID;
@@ -266,9 +294,18 @@ async function publishToInstagram(imageUrl, caption) {
 }
 
 async function publishToLinkedIn(imageBuffer, text) {
-  const orgUrn = process.env.LINKEDIN_ORG_URN;
   const token = process.env.LINKEDIN_ACCESS_TOKEN;
-  if (!orgUrn || !token) return console.log('Skipping LinkedIn: Missing credentials');
+  if (!token) return console.log('Skipping LinkedIn: Missing LINKEDIN_ACCESS_TOKEN');
+
+  let authorUrn = process.env.LINKEDIN_ORG_URN;
+  if (!authorUrn || !authorUrn.startsWith('urn:li:person:')) {
+    const meRes = await fetch('https://api.linkedin.com/v2/userinfo', {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    const meData = await meRes.json();
+    if (!meData.sub) return console.error('LinkedIn UserInfo Error:', meData);
+    authorUrn = `urn:li:person:${meData.sub}`;
+  }
 
   const registerRes = await fetch('https://api.linkedin.com/v2/assets?action=registerUpload', {
     method: 'POST',
@@ -276,12 +313,14 @@ async function publishToLinkedIn(imageBuffer, text) {
     body: JSON.stringify({
       registerUploadRequest: {
         recipes: ['urn:li:digitalmediaRecipe:feedshare-image'],
-        owner: orgUrn,
+        owner: authorUrn,
         serviceRelationships: [{ relationshipType: 'OWNER', identifier: 'urn:li:userGeneratedContent' }]
       }
     })
   });
   const regData = await registerRes.json();
+  if (!regData.value) return console.error('LinkedIn Register Error:', regData);
+
   const uploadUrl = regData.value.uploadMechanism['com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest'].uploadUrl;
   const asset = regData.value.asset;
 
@@ -299,7 +338,7 @@ async function publishToLinkedIn(imageBuffer, text) {
       'X-Restli-Protocol-Version': '2.0.0'
     },
     body: JSON.stringify({
-      author: orgUrn,
+      author: authorUrn,
       lifecycleState: 'PUBLISHED',
       specificContent: {
         'com.linkedin.ugc.ShareContent': {
