@@ -3,44 +3,41 @@ import puppeteer from 'puppeteer';
 
 const pastTopics = JSON.parse(fs.readFileSync('./topics.json', 'utf8'));
 
-// Live trending discussions fetch karna (Hacker News + Reddit Business/SaaS + Dev.to)
+// Live trending business, AI & IT topics fetch karna (Google News Business/AI + Hacker News + Dev.to)
 async function fetchLiveTrends() {
   const trends = [];
 
-  // 1. Hacker News Top Tech & Startup Stories
+  // 1. Google News Business & AI Technology Live Headlines
+  try {
+    const rssRes = await fetch('https://news.google.com/rss/search?q=AI+automation+OR+SaaS+OR+software+agency+OR+web+development+business&hl=en-US&gl=US&ceid=US:en');
+    const xml = await rssRes.text();
+    const titles = [...xml.matchAll(/<title><!\[CDATA\[(.*?)\]\]><\/title>|<title>(.*?)<\/title>/g)]
+      .map(m => (m[1] || m[2] || '').trim())
+      .filter(t => t && !t.includes('Google News'))
+      .slice(0, 7);
+    titles.forEach(t => trends.push(`[Business/AI News] ${t}`));
+  } catch {
+    console.log('Google News fetch skipped');
+  }
+
+  // 2. Hacker News Top Startup & Tech Discussions
   try {
     const idsRes = await fetch('https://hacker-news.firebaseio.com/v0/topstories.json');
-    const ids = (await idsRes.json()).slice(0, 8);
+    const ids = (await idsRes.json()).slice(0, 6);
     const stories = await Promise.all(
       ids.map(id => fetch(`https://hacker-news.firebaseio.com/v0/item/${id}.json`).then(r => r.json()))
     );
-    stories.forEach(s => { if (s?.title) trends.push(`[HN] ${s.title}`); });
-  } catch (e) {
+    stories.forEach(s => { if (s?.title) trends.push(`[Startup/Tech] ${s.title}`); });
+  } catch {
     console.log('HN fetch skipped');
-  }
-
-  // 2. Reddit Business, SaaS & Agency Hot Discussions
-  try {
-    const redditRes = await fetch('https://www.reddit.com/r/SaaS+Entrepreneur+digital_marketing/hot.json?limit=8', {
-      headers: { 'User-Agent': 'WebomizeTrendBot/1.0' }
-    });
-    const redditData = await redditRes.json();
-    const posts = redditData?.data?.children || [];
-    posts.forEach(p => {
-      if (p?.data?.title && !p.data.stickied) {
-        trends.push(`[Founder Trend] ${p.data.title}`);
-      }
-    });
-  } catch (e) {
-    console.log('Reddit fetch skipped');
   }
 
   // 3. Dev.to Top Web & AI Articles
   try {
     const devRes = await fetch('https://dev.to/api/articles?top=1&per_page=5');
     const articles = await devRes.json();
-    articles.forEach(a => { if (a?.title) trends.push(`[Tech] ${a.title}`); });
-  } catch (e) {
+    articles.forEach(a => { if (a?.title) trends.push(`[Engineering] ${a.title}`); });
+  } catch {
     console.log('Dev.to fetch skipped');
   }
 
@@ -55,7 +52,7 @@ async function generatePost() {
 
   const prompt = `You are Muneeb, Founder & CEO of Webomize — a full-stack web development (MERN, Next.js, WordPress), AI chatbot/automation, and white-label software engineering agency.
 
-Below are LIVE trending topics happening right now across tech startups, SaaS founders, and business communities:
+Below are LIVE trending topics happening right now across business news, tech startups, and AI communities:
 ---
 ${liveTrends}
 ---
@@ -64,7 +61,7 @@ Previously Posted Topics (NEVER REPEAT OR REPHRASE THESE):
 ${JSON.stringify(pastTopics.slice(-60))}
 
 TASK:
-Pick the single most compelling, timely angle inspired by these live trends that will directly attract **business owners, startup founders, and digital agency owners** looking for an IT, web development, or AI automation partner.
+Pick ONE compelling, timely angle inspired by these live trends that will directly attract **business owners, startup founders, and digital agency owners** looking for an IT, web development, or AI automation partner.
 
 STRICT WRITING RULES:
 1. **Attract Buyers, Not Junior Devs:** Never use dry textbook jargon (ban words like: hydration, TTFB, LCP, boilerplate, paradigm, synergy). Speak in terms of revenue, lead conversion, operational speed, saving payroll, AI automation, and competitive edge.
@@ -72,7 +69,7 @@ STRICT WRITING RULES:
 3. **Zero Hype & Zero Clichés:** Ban words like "game-changer", "skyrocket", "unlock", "crush it", "elevate", "crowded market", "delve". No numbered emojis (1️⃣ 2️⃣).
 4. **Card vs. Caption Separation:** Do NOT repeat the graphic card's 3 bullets word-for-word in the caption. The graphic card is a visual framework; the caption must tell a short, sharp business insight or real scenario with clean paragraph breaks (\\n\\n).
 
-Return ONLY valid JSON with these exact keys:
+Return ONLY a raw JSON object (no markdown, no backticks) with these exact keys:
 {
   "topic": "Short 4-6 word unique topic title",
   "badge": "2-4 WORD UPPERCASE CATEGORY TAG (e.g. AI AUTOMATION, AGENCY GROWTH, SAAS STRATEGY, WEB & CRO, AI SEARCH)",
@@ -90,36 +87,48 @@ Return ONLY valid JSON with these exact keys:
   });
   const modelsData = await modelsRes.json();
   const availableIds = (modelsData.data || []).map(m => m.id);
-  const preferredModels = [
-    'openai/gpt-oss-120b',
-    'llama-3.3-70b-specdec',
-    'meta-llama/llama-4-scout-17b-16e-instruct',
+
+  const candidateModels = [
     'meta-llama/llama-4-maverick-17b-128e-instruct',
-    'llama-3.1-8b-instant'
-  ];
-  const selectedModel = preferredModels.find(m => availableIds.includes(m))
-    || availableIds.find(id => !id.includes('whisper') && !id.includes('guard'))
-    || 'llama-3.1-8b-instant';
+    'meta-llama/llama-4-scout-17b-16e-instruct',
+    'llama-3.3-70b-specdec',
+    'qwen-qwq-32b',
+    'llama-3.1-8b-instant',
+    ...availableIds.filter(id => !id.includes('whisper') && !id.includes('guard') && !id.includes('gpt-oss'))
+  ].filter((v, i, a) => availableIds.includes(v) && a.indexOf(v) === i);
 
-  console.log('Using Groq Model:', selectedModel);
+  for (const model of candidateModels) {
+    try {
+      console.log('Trying Groq Model:', model);
+      const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model,
+          messages: [{ role: 'user', content: prompt }],
+          temperature: 0.85
+        })
+      });
 
-  const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      model: selectedModel,
-      messages: [{ role: 'user', content: prompt }],
-      response_format: { type: 'json_object' },
-      temperature: 0.9
-    })
-  });
+      const data = await response.json();
+      const rawText = data?.choices?.[0]?.message?.content || '';
+      const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        const parsed = JSON.parse(jsonMatch[0]);
+        if (parsed.topic && parsed.headline && parsed.meta_caption) {
+          return parsed;
+        }
+      }
+      console.log(`Model ${model} returned invalid JSON, trying next...`);
+    } catch (err) {
+      console.log(`Model ${model} error:`, err.message);
+    }
+  }
 
-  const data = await response.json();
-  if (!data.choices) throw new Error(JSON.stringify(data));
-  return JSON.parse(data.choices[0].message.content);
+  throw new Error('All Groq models failed to generate valid JSON');
 }
 
 async function renderWebomizeCard(post) {
