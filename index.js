@@ -49,26 +49,31 @@ async function generatePost() {
   const pillar = DAILY_PILLARS[new Date().getDay()];
   const trendingContext = await getTrendingTechContext();
 
-  const prompt = `You are the Founder & Chief Strategist at Webomize (a premier Full-Stack Web Development, AI Chatbot/Automation, and White-Label Software Agency).
+  const prompt = `You are the Founder & Principal Architect at Webomize (a full-stack web development, AI automation, and white-label software engineering agency).
 
 Today's Pillar: "${pillar.tag}"
 Strategic Angle: "${pillar.focus}"
 Live Developer Trends for Inspiration: "${trendingContext}"
 Already Used Topics (NEVER REPEAT): ${JSON.stringify(pastTopics.slice(-50))}
 
-Create ONE top-tier, high-signal, original post tailored for software/AI agency owners, tech founders, and business leaders looking to grow revenue and engineer better systems. Zero generic fluff—give real frameworks, numbers, or architectural tricks.
+Create ONE authoritative, executive-grade post for software/AI agency founders and B2B business owners.
+STRICT TONE RULES:
+- Write like a senior software architect and grounded agency founder—calm, analytical, direct, and credible.
+- ZERO hype words ("game-changer", "skyrocket", "unlock", "crush it", "crowded market", "deserves", "elevate").
+- ZERO numbered emoji badges (no 1️⃣ 2️⃣ 3️⃣) and max 1 subtle emoji per post (or none).
+- Focus on concrete engineering decisions, ROI, client retention, or operational leverage.
 
 Return ONLY valid JSON with these exact keys:
 {
   "topic": "Short 4-6 word unique topic title",
   "badge": "${pillar.tag}",
-  "headline": "Bold, high-impact 6-9 word headline for the graphic card (highlight the core payoff)",
-  "bullet_1": "Actionable trick/metric #1 (max 9 words)",
-  "bullet_2": "Actionable trick/metric #2 (max 9 words)",
-  "bullet_3": "Actionable trick/metric #3 (max 9 words)",
-  "pro_tip": "One sharp 10-14 word bottom takeaway line",
-  "linkedin_post": "160-210 word authoritative B2B post with a scroll-stopping hook, 3 tactical bullet points with specifics, a founder insight, and 3 hashtags",
-  "meta_caption": "70-100 word crisp, high-value caption for Instagram & Facebook with 3 quick takeaways, a subtle CTA to DM Webomize to build/scale their system, and 5 targeted hashtags"
+  "headline": "Sharp, authoritative 6-9 word headline for the graphic card",
+  "bullet_1": "Concrete engineering or growth takeaway #1 (max 9 words)",
+  "bullet_2": "Concrete engineering or growth takeaway #2 (max 9 words)",
+  "bullet_3": "Concrete engineering or growth takeaway #3 (max 9 words)",
+  "pro_tip": "One concise 10-14 word architectural or business insight",
+  "linkedin_post": "140-180 word executive B2B post: 1 sharp observation hook, 3 clean bullet points (using •), 1 practical takeaway, a calm invitation to connect/message Webomize, and 3 clean hashtags",
+  "meta_caption": "65-85 word crisp, understated caption for Instagram & Facebook: 1 strong opening line, 3 clean bullet points (using •), a direct low-pressure CTA to message Webomize for a build or audit, and 4 relevant hashtags"
 }`;
 
   const modelsRes = await fetch('https://api.groq.com/openai/v1/models', {
