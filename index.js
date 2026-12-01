@@ -44,6 +44,25 @@ Return ONLY valid JSON with these exact keys:
   "meta_caption": "60-90 word punchy, practical caption for Instagram and Facebook ending with a subtle CTA to message Webomize and 5 relevant hashtags"
 }`;
 
+  // Available active model khud pick karega
+  const modelsRes = await fetch('https://api.groq.com/openai/v1/models', {
+    headers: { 'Authorization': `Bearer ${process.env.GROQ_API_KEY}` }
+  });
+  const modelsData = await modelsRes.json();
+  const availableIds = (modelsData.data || []).map(m => m.id);
+  const preferredModels = [
+    'llama-3.3-70b-specdec',
+    'meta-llama/llama-4-scout-17b-16e-instruct',
+    'meta-llama/llama-4-maverick-17b-128e-instruct',
+    'qwen-qwq-32b',
+    'llama-3.1-8b-instant'
+  ];
+  const selectedModel = preferredModels.find(m => availableIds.includes(m))
+    || availableIds.find(id => !id.includes('whisper') && !id.includes('guard'))
+    || 'llama-3.1-8b-instant';
+
+  console.log('Using Groq Model:', selectedModel);
+
   const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
     headers: {
@@ -51,7 +70,7 @@ Return ONLY valid JSON with these exact keys:
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
-      model: 'llama-3.3-70b-versatile',
+      model: selectedModel,
       messages: [{ role: 'user', content: prompt }],
       response_format: { type: 'json_object' },
       temperature: 0.85
