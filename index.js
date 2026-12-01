@@ -1,29 +1,66 @@
 import fs from 'fs';
-import { GoogleGenAI } from '@google/genai';
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 const pastTopics = JSON.parse(fs.readFileSync('./topics.json', 'utf8'));
 
-async function generatePost() {
-  const prompt = `You are the Social Media Strategist for Webomize, a modern full-stack web development, AI chatbot, and white-label software agency.
-Generate ONE unique, practical, high-value tech/business knowledge post for today.
-Avoid these previously covered topics: ${JSON.stringify(pastTopics.slice(-30))}
+// Har roz naya angle taake posts repetitive na hon
+const DAILY_ANGLES = [
+  'Myth vs Reality in Web Development & Software Scaling',
+  'Practical AI Chatbot & Automation Workflow for Businesses',
+  'Website Speed, Core Web Vitals & Conversion Optimization Tip',
+  'White-Label Software Development & Agency Scaling Insight',
+  'Modern Full-Stack Architecture (MERN / Next.js / Cloud) Best Practice',
+  'SEO & Answer Engine Optimization (AEO) for Modern Websites',
+  'Real-World Problem & How Custom Software Solves It'
+];
 
-Return ONLY valid JSON (no markdown) with this exact structure:
+// Live trending tech topic fetch karna taake AI ko har roz fresh context mile
+async function getTrendingTechContext() {
+  try {
+    const res = await fetch('https://dev.to/api/articles?top=1&per_page=5');
+    const articles = await res.json();
+    return articles.map(a => a.title).join(' | ');
+  } catch {
+    return 'AI agents, modern web performance, SaaS architecture';
+  }
+}
+
+async function generatePost() {
+  const todayAngle = DAILY_ANGLES[new Date().getDay()];
+  const trendingContext = await getTrendingTechContext();
+
+  const prompt = `You are the Creative Content Director for Webomize (a full-stack web development, AI chatbot, and white-label software agency).
+
+Today's Content Angle: "${todayAngle}"
+Current Developer Community Trends for Inspiration: "${trendingContext}"
+Previously Used Topics (DO NOT REPEAT): ${JSON.stringify(pastTopics.slice(-40))}
+
+Brainstorm ONE brand-new, high-value, actionable knowledge post idea that founders, business owners, or digital agencies will genuinely learn from.
+
+Return ONLY valid JSON with these exact keys:
 {
-  "topic": "Short 4-6 word topic title for logging",
-  "image_prompt": "Minimalist modern 3D isometric tech illustration on dark navy background, glowing cyan and blue accents, clean corporate aesthetic, no text",
-  "linkedin_post": "150-200 word insightful B2B post for founders and agency owners with clear takeaways and 3 relevant hashtags",
-  "meta_caption": "60-90 word punchy, engaging caption for Instagram and Facebook with a subtle CTA to DM Webomize and 5 relevant hashtags"
+  "topic": "Short 4-6 word unique topic title",
+  "image_prompt": "Minimalist modern 3D isometric tech illustration on dark navy background, glowing cyan and electric blue accents, clean corporate aesthetic, no text, no letters",
+  "linkedin_post": "150-200 word insightful B2B post with a strong hook, 3 bullet takeaways, and 3 relevant hashtags",
+  "meta_caption": "60-90 word punchy, practical caption for Instagram and Facebook ending with a subtle CTA to message Webomize and 5 relevant hashtags"
 }`;
 
-  const response = await ai.models.generateContent({
-    model: 'gemini-2.5-flash',
-    contents: prompt,
-    config: { responseMimeType: 'application/json' }
+  const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      model: 'llama-3.3-70b-versatile',
+      messages: [{ role: 'user', content: prompt }],
+      response_format: { type: 'json_object' },
+      temperature: 0.85
+    })
   });
 
-  return JSON.parse(response.text);
+  const data = await response.json();
+  if (!data.choices) throw new Error(JSON.stringify(data));
+  return JSON.parse(data.choices[0].message.content);
 }
 
 async function publishToFacebook(imageUrl, caption) {
@@ -44,7 +81,6 @@ async function publishToInstagram(imageUrl, caption) {
   const token = process.env.META_ACCESS_TOKEN;
   if (!igId || !token) return console.log('Skipping Instagram: Missing credentials');
 
-  // Step 1: Create Media Container
   const containerRes = await fetch(`https://graph.facebook.com/v21.0/${igId}/media`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -53,10 +89,8 @@ async function publishToInstagram(imageUrl, caption) {
   const container = await containerRes.json();
   if (!container.id) return console.error('IG Container Error:', container);
 
-  // Wait 5 seconds for image processing
   await new Promise(r => setTimeout(r, 5000));
 
-  // Step 2: Publish Media
   const publishRes = await fetch(`https://graph.facebook.com/v21.0/${igId}/media_publish`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -66,11 +100,10 @@ async function publishToInstagram(imageUrl, caption) {
 }
 
 async function publishToLinkedIn(imageUrl, text) {
-  const orgUrn = process.env.LINKEDIN_ORG_URN; // e.g., urn:li:organization:12345678
+  const orgUrn = process.env.LINKEDIN_ORG_URN;
   const token = process.env.LINKEDIN_ACCESS_TOKEN;
   if (!orgUrn || !token) return console.log('Skipping LinkedIn: Missing credentials');
 
-  // 1. Register Image Upload
   const registerRes = await fetch('https://api.linkedin.com/v2/assets?action=registerUpload', {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
@@ -86,7 +119,6 @@ async function publishToLinkedIn(imageUrl, text) {
   const uploadUrl = regData.value.uploadMechanism['com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest'].uploadUrl;
   const asset = regData.value.asset;
 
-  // 2. Download Image & Upload Binary to LinkedIn
   const imgBuffer = Buffer.from(await (await fetch(imageUrl)).arrayBuffer());
   await fetch(uploadUrl, {
     method: 'PUT',
@@ -94,10 +126,13 @@ async function publishToLinkedIn(imageUrl, text) {
     body: imgBuffer
   });
 
-  // 3. Create Post
   const postRes = await fetch('https://api.linkedin.com/v2/ugcPosts', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'X-Restli-Protocol-Version': '2.0.0' },
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      'X-Restli-Protocol-Version': '2.0.0'
+    },
     body: JSON.stringify({
       author: orgUrn,
       lifecycleState: 'PUBLISHED',
@@ -116,9 +151,8 @@ async function publishToLinkedIn(imageUrl, text) {
 
 async function main() {
   const post = await generatePost();
-  console.log('Generated Topic:', post.topic);
+  console.log('Generated New Idea:', post.topic);
 
-  // Free dynamic tech image URL
   const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(post.image_prompt)}?width=1080&height=1080&nologo=true&seed=${Date.now()}`;
 
   await Promise.allSettled([
@@ -127,7 +161,6 @@ async function main() {
     publishToLinkedIn(imageUrl, post.linkedin_post)
   ]);
 
-  // Save topic so it never repeats
   pastTopics.push(post.topic);
   fs.writeFileSync('./topics.json', JSON.stringify(pastTopics, null, 2));
 }

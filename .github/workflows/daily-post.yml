@@ -2,9 +2,8 @@ name: Webomize Daily Auto Post
 
 on:
   schedule:
-    # Roz subah 11:00 AM PKT (06:00 UTC) chalega
     - cron: '0 6 * * *'
-  workflow_dispatch: # Manual test button ke liye
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -17,10 +16,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - run: npm install
       - run: node index.js
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
