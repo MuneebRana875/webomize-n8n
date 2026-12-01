@@ -2,7 +2,6 @@ import fs from 'fs';
 
 const pastTopics = JSON.parse(fs.readFileSync('./topics.json', 'utf8'));
 
-// Har roz naya angle taake posts repetitive na hon
 const DAILY_ANGLES = [
   'Myth vs Reality in Web Development & Software Scaling',
   'Practical AI Chatbot & Automation Workflow for Businesses',
@@ -13,7 +12,6 @@ const DAILY_ANGLES = [
   'Real-World Problem & How Custom Software Solves It'
 ];
 
-// Live trending tech topic fetch karna taake AI ko har roz fresh context mile
 async function getTrendingTechContext() {
   try {
     const res = await fetch('https://dev.to/api/articles?top=1&per_page=5');
@@ -44,7 +42,6 @@ Return ONLY valid JSON with these exact keys:
   "meta_caption": "60-90 word punchy, practical caption for Instagram and Facebook ending with a subtle CTA to message Webomize and 5 relevant hashtags"
 }`;
 
-  // Available active model khud pick karega
   const modelsRes = await fetch('https://api.groq.com/openai/v1/models', {
     headers: { 'Authorization': `Bearer ${process.env.GROQ_API_KEY}` }
   });
@@ -82,15 +79,52 @@ Return ONLY valid JSON with these exact keys:
   return JSON.parse(data.choices[0].message.content);
 }
 
-async function publishToFacebook(imageUrl, caption) {
+// Image ko pehle khud download karke verify karna + public static URL banana
+async function prepareImage(promptText) {
+  const pollinationsUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(promptText)}?width=1080&height=1080&nologo=true&seed=${Date.now()}`;
+  try {
+    const res = await fetch(pollinationsUrl);
+    const contentType = res.headers.get('content-type') || '';
+    if (res.ok && contentType.startsWith('image/')) {
+      const buffer = Buffer.from(await res.arrayBuffer());
+      // Temp file host par upload taake Instagram ko direct fast .jpg URL mile
+      const form = new FormData();
+      form.append('reqtype', 'fileupload');
+      form.append('time', '1h');
+      form.append('fileToUpload', new Blob([buffer], { type: 'image/jpeg' }), 'post.jpg');
+      const hostRes = await fetch('https://litterbox.catbox.moe/resources/internals/api.php', {
+        method: 'POST',
+        body: form
+      });
+      const hostedUrl = (await hostRes.text()).trim();
+      if (hostedUrl.startsWith('https://')) {
+        return { buffer, publicUrl: hostedUrl };
+      }
+    }
+  } catch (err) {
+    console.log('Pollinations fallback triggered:', err.message);
+  }
+
+  // Fallback high-res tech image agar Pollinations slow ho
+  const fallbackUrl = `https://picsum.photos/seed/${Date.now()}/1080/1080.jpg`;
+  const fbRes = await fetch(fallbackUrl);
+  const buffer = Buffer.from(await fbRes.arrayBuffer());
+  return { buffer, publicUrl: fbRes.url };
+}
+
+async function publishToFacebook(imageBuffer, caption) {
   const pageId = process.env.FB_PAGE_ID;
   const token = process.env.META_ACCESS_TOKEN;
   if (!pageId || !token) return console.log('Skipping Facebook: Missing credentials');
 
+  const form = new FormData();
+  form.append('source', new Blob([imageBuffer], { type: 'image/jpeg' }), 'webomize.jpg');
+  form.append('caption', caption);
+  form.append('access_token', token);
+
   const res = await fetch(`https://graph.facebook.com/v21.0/${pageId}/photos`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ url: imageUrl, caption, access_token: token })
+    body: form
   });
   console.log('Facebook Response:', await res.json());
 }
@@ -108,7 +142,7 @@ async function publishToInstagram(imageUrl, caption) {
   const container = await containerRes.json();
   if (!container.id) return console.error('IG Container Error:', container);
 
-  await new Promise(r => setTimeout(r, 5000));
+  await new Promise(r => setTimeout(r, 8000));
 
   const publishRes = await fetch(`https://graph.facebook.com/v21.0/${igId}/media_publish`, {
     method: 'POST',
@@ -118,7 +152,7 @@ async function publishToInstagram(imageUrl, caption) {
   console.log('Instagram Response:', await publishRes.json());
 }
 
-async function publishToLinkedIn(imageUrl, text) {
+async function publishToLinkedIn(imageBuffer, text) {
   const orgUrn = process.env.LINKEDIN_ORG_URN;
   const token = process.env.LINKEDIN_ACCESS_TOKEN;
   if (!orgUrn || !token) return console.log('Skipping LinkedIn: Missing credentials');
@@ -138,11 +172,10 @@ async function publishToLinkedIn(imageUrl, text) {
   const uploadUrl = regData.value.uploadMechanism['com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest'].uploadUrl;
   const asset = regData.value.asset;
 
-  const imgBuffer = Buffer.from(await (await fetch(imageUrl)).arrayBuffer());
   await fetch(uploadUrl, {
     method: 'PUT',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'image/jpeg' },
-    body: imgBuffer
+    body: imageBuffer
   });
 
   const postRes = await fetch('https://api.linkedin.com/v2/ugcPosts', {
@@ -172,12 +205,13 @@ async function main() {
   const post = await generatePost();
   console.log('Generated New Idea:', post.topic);
 
-  const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(post.image_prompt)}?width=1080&height=1080&nologo=true&seed=${Date.now()}`;
+  const { buffer, publicUrl } = await prepareImage(post.image_prompt);
+  console.log('Prepared Image URL:', publicUrl);
 
   await Promise.allSettled([
-    publishToFacebook(imageUrl, post.meta_caption),
-    publishToInstagram(imageUrl, post.meta_caption),
-    publishToLinkedIn(imageUrl, post.linkedin_post)
+    publishToFacebook(buffer, post.meta_caption),
+    publishToInstagram(publicUrl, post.meta_caption),
+    publishToLinkedIn(buffer, post.linkedin_post)
   ]);
 
   pastTopics.push(post.topic);
