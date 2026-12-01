@@ -2,12 +2,14 @@ import fs from 'fs';
 import puppeteer from 'puppeteer';
 
 const pastTopics = JSON.parse(fs.readFileSync('./topics.json', 'utf8'));
+const pastLayouts = fs.existsSync('./layouts.json')
+  ? JSON.parse(fs.readFileSync('./layouts.json', 'utf8'))
+  : [];
 
-// Live trending business, AI & IT topics fetch karna (Google News Business/AI + Hacker News + Dev.to)
+// Live trending business, AI & IT topics fetch karna
 async function fetchLiveTrends() {
   const trends = [];
 
-  // 1. Google News Business & AI Technology Live Headlines
   try {
     const rssRes = await fetch('https://news.google.com/rss/search?q=AI+automation+OR+SaaS+OR+software+agency+OR+web+development+business&hl=en-US&gl=US&ceid=US:en');
     const xml = await rssRes.text();
@@ -20,7 +22,6 @@ async function fetchLiveTrends() {
     console.log('Google News fetch skipped');
   }
 
-  // 2. Hacker News Top Startup & Tech Discussions
   try {
     const idsRes = await fetch('https://hacker-news.firebaseio.com/v0/topstories.json');
     const ids = (await idsRes.json()).slice(0, 6);
@@ -32,7 +33,6 @@ async function fetchLiveTrends() {
     console.log('HN fetch skipped');
   }
 
-  // 3. Dev.to Top Web & AI Articles
   try {
     const devRes = await fetch('https://dev.to/api/articles?top=1&per_page=5');
     const articles = await devRes.json();
@@ -50,36 +50,39 @@ async function generatePost() {
   const liveTrends = await fetchLiveTrends();
   console.log('Fetched Live Trends:\n', liveTrends);
 
-  const prompt = `You are Muneeb, Founder & CEO of Webomize — a full-stack web development (MERN, Next.js, WordPress), AI chatbot/automation, and white-label software engineering agency.
+  const prompt = `You are Muneeb, Founder & Principal Product Designer at Webomize — a full-stack web development (MERN, Next.js, WordPress), AI chatbot/automation, and white-label software engineering agency.
 
-Below are LIVE trending topics happening right now across business news, tech startups, and AI communities:
+LIVE TRENDING BUSINESS & TECH SIGNALS:
 ---
 ${liveTrends}
 ---
 
-Previously Posted Topics (NEVER REPEAT OR REPHRASE THESE):
+PREVIOUSLY POSTED TOPICS (NEVER REPEAT):
 ${JSON.stringify(pastTopics.slice(-60))}
 
+PREVIOUSLY USED VISUAL LAYOUT CONCEPTS (DO NOT REPEAT THESE STRUCTURES):
+${JSON.stringify(pastLayouts.slice(-15))}
+
 TASK:
-Pick ONE compelling, timely angle inspired by these live trends that will directly attract **business owners, startup founders, and digital agency owners** looking for an IT, web development, or AI automation partner.
+1. Pick ONE high-value, timely topic inspired by the live trends that attracts **business owners, startup founders, and digital agency owners** looking for a software or AI partner.
+2. Invent a **completely fresh, bespoke visual card design** (HTML/CSS inside a 1080x1080 dark canvas) tailored specifically to explain that topic visually — e.g. an executive memo card, an ROI benchmark bar chart, a 2-column decision matrix, an architectural system diagram with SVG connectors, a bold typographic quote/stat poster, a terminal/workflow preview, or a checklist scorecard. NEVER default to a generic 3-item vertical list!
 
-STRICT WRITING RULES:
-1. **Attract Buyers, Not Junior Devs:** Never use dry textbook jargon (ban words like: hydration, TTFB, LCP, boilerplate, paradigm, synergy). Speak in terms of revenue, lead conversion, operational speed, saving payroll, AI automation, and competitive edge.
-2. **Executive & Candid Tone:** Write like a sharp, grounded software agency founder sharing real-world insights—calm, authoritative, and direct.
-3. **Zero Hype & Zero Clichés:** Ban words like "game-changer", "skyrocket", "unlock", "crush it", "elevate", "crowded market", "delve". No numbered emojis (1️⃣ 2️⃣).
-4. **Card vs. Caption Separation:** Do NOT repeat the graphic card's 3 bullets word-for-word in the caption. The graphic card is a visual framework; the caption must tell a short, sharp business insight or real scenario with clean paragraph breaks (\\n\\n).
+STRICT DESIGN & COPY RULES:
+- **Brand Identity:** Canvas is 1080x1080px, dark midnight navy (#060B19) background, Electric Royal Blue (#2563EB), Cyan (#38BDF8), Slate (#0F172A / #1E293B), and crisp White (#F8FAFC).
+- **Header & Footer Placeholders:** Include exact tokens {{HEADER}} at the top and {{FOOTER}} at the bottom of your body container so the real Webomize logo and footer bar inject cleanly. Keep your middle custom visual container within ~680px height so nothing overflows 1080x1080.
+- **Buyer-Focused Language:** Zero developer textbook jargon (ban: hydration, TTFB, LCP, boilerplate, paradigm, synergy). Focus on revenue, lead conversion, operational speed, payroll savings, and AI leverage.
+- **Zero Hype:** Ban "game-changer", "skyrocket", "unlock", "crush it", "elevate", "crowded market".
+- **Caption vs. Card:** Do NOT repeat the card's exact text in the caption. Write clean paragraphs separated by \\n\\n.
 
-Return ONLY a raw JSON object (no markdown, no backticks) with these exact keys:
+Return ONLY a raw JSON object (no markdown fences) with these exact keys:
 {
   "topic": "Short 4-6 word unique topic title",
-  "badge": "2-4 WORD UPPERCASE CATEGORY TAG (e.g. AI AUTOMATION, AGENCY GROWTH, SAAS STRATEGY, WEB & CRO, AI SEARCH)",
-  "headline": "Bold, high-impact 6-9 word headline for the graphic card that hooks a business owner",
-  "bullet_1": "Concrete business/system outcome #1 (max 9 words)",
-  "bullet_2": "Concrete business/system outcome #2 (max 9 words)",
-  "bullet_3": "Concrete business/system outcome #3 (max 9 words)",
-  "pro_tip": "One sharp 10-13 word founder takeaway for the bottom bar",
-  "linkedin_post": "140-180 word executive B2B post with clean paragraph breaks (\\n\\n): 1 scroll-stopping business observation, 3 tactical takeaways using '—', and a natural closing inviting founders or agencies to message Webomize. End with 3 relevant hashtags.",
-  "meta_caption": "65-85 word crisp caption for Instagram & Facebook with clean paragraph breaks (\\n\\n): 1 strong hook about a real business bottleneck, 2-3 lines on how modern web/AI engineering solves it, and a calm, direct CTA to DM Webomize. End with 4 relevant hashtags."
+  "layout_concept": "3-5 word name of the unique visual layout you invented (e.g. 'Asymmetric ROI Bar Comparison')",
+  "badge": "2-3 WORD UPPERCASE CATEGORY TAG",
+  "pro_tip": "One sharp 9-12 word founder insight for the bottom bar",
+  "card_inner_html": "Complete valid HTML + <style> block for the middle visual section (between {{HEADER}} and {{FOOTER}}). Use clean modern CSS flexbox/grid/SVG, large readable fonts (22px-56px), high contrast, and zero external images or fonts.",
+  "linkedin_post": "140-180 word executive B2B post with clean paragraph breaks (\\n\\n): 1 scroll-stopping business observation, 3 tactical takeaways using '—', and a calm closing inviting founders/agencies to message Webomize. End with 3 hashtags.",
+  "meta_caption": "65-85 word crisp caption for Instagram & Facebook with clean paragraph breaks (\\n\\n): 1 sharp hook about a real business bottleneck, 2-3 lines on how custom web/AI engineering solves it, and a direct CTA to DM Webomize. End with 4 hashtags."
 }`;
 
   const modelsRes = await fetch('https://api.groq.com/openai/v1/models', {
@@ -109,7 +112,7 @@ Return ONLY a raw JSON object (no markdown, no backticks) with these exact keys:
         body: JSON.stringify({
           model,
           messages: [{ role: 'user', content: prompt }],
-          temperature: 0.85
+          temperature: 0.9
         })
       });
 
@@ -118,7 +121,7 @@ Return ONLY a raw JSON object (no markdown, no backticks) with these exact keys:
       const jsonMatch = rawText.match(/\{[\s\S]*\}/);
       if (jsonMatch) {
         const parsed = JSON.parse(jsonMatch[0]);
-        if (parsed.topic && parsed.headline && parsed.meta_caption) {
+        if (parsed.topic && parsed.card_inner_html && parsed.meta_caption) {
           return parsed;
         }
       }
@@ -132,11 +135,33 @@ Return ONLY a raw JSON object (no markdown, no backticks) with these exact keys:
 }
 
 async function renderWebomizeCard(post) {
-  let logoHtml = `<div class="logo-fallback">W</div>`;
+  let logoHtml = `<div class="wb-logo-fallback">W</div>`;
   if (fs.existsSync('./logo.png')) {
     const logoBase64 = fs.readFileSync('./logo.png').toString('base64');
-    logoHtml = `<img src="data:image/png;base64,${logoBase64}" class="brand-logo" />`;
+    logoHtml = `<img src="data:image/png;base64,${logoBase64}" class="wb-brand-logo" />`;
   }
+
+  const headerHtml = `
+    <div class="wb-header">
+      <div class="wb-brand-wrap">
+        ${logoHtml}
+        <div>
+          <div class="wb-brand-name">Webomize</div>
+          <div class="wb-brand-sub">Software & AI Agency</div>
+        </div>
+      </div>
+      <div class="wb-pill">${post.badge}</div>
+    </div>`;
+
+  const footerHtml = `
+    <div class="wb-footer">
+      <div class="wb-pro-tip">${post.pro_tip}</div>
+      <div class="wb-cta-tag">@webomize_official</div>
+    </div>`;
+
+  let inner = post.card_inner_html
+    .replace('{{HEADER}}', '')
+    .replace('{{FOOTER}}', '');
 
   const html = `<!DOCTYPE html>
 <html>
@@ -151,168 +176,41 @@ async function renderWebomizeCard(post) {
                 #060B19;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
     color: #F8FAFC;
-    padding: 68px;
+    padding: 64px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     position: relative;
     overflow: hidden;
   }
-  .grid-overlay {
+  .wb-grid-overlay {
     position: absolute;
     inset: 0;
-    background-image: linear-gradient(rgba(56, 189, 248, 0.05) 1px, transparent 1px),
-                      linear-gradient(90deg, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
+    background-image: linear-gradient(rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
     background-size: 54px 54px;
     pointer-events: none;
   }
-  .header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    z-index: 2;
-  }
-  .brand-wrap {
-    display: flex;
-    align-items: center;
-    gap: 18px;
-  }
-  .brand-logo {
-    width: 68px;
-    height: 68px;
-    object-fit: contain;
-    border-radius: 14px;
-  }
-  .logo-fallback {
-    width: 64px;
-    height: 64px;
-    border-radius: 16px;
-    background: linear-gradient(135deg, #2563EB, #38BDF8);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 36px;
-    font-weight: 900;
-  }
-  .brand-name {
-    font-size: 30px;
-    font-weight: 800;
-    letter-spacing: 0.5px;
-    color: #FFFFFF;
-  }
-  .brand-sub {
-    font-size: 15px;
-    color: #94A3B8;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-  }
-  .pill {
-    background: rgba(37, 99, 235, 0.2);
-    border: 1px solid rgba(56, 189, 248, 0.45);
-    color: #38BDF8;
-    padding: 12px 24px;
-    border-radius: 999px;
-    font-size: 17px;
-    font-weight: 700;
-    letter-spacing: 1.5px;
-  }
-  .main-card {
-    background: rgba(15, 23, 42, 0.72);
-    border: 1px solid rgba(56, 189, 248, 0.22);
-    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
-    border-radius: 32px;
-    padding: 56px;
-    z-index: 2;
-  }
-  .headline {
-    font-size: 54px;
-    font-weight: 800;
-    line-height: 1.18;
-    letter-spacing: -0.8px;
-    background: linear-gradient(180deg, #FFFFFF 40%, #BAE6FD 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    margin-bottom: 40px;
-  }
-  .bullets {
-    display: flex;
-    flex-direction: column;
-    gap: 22px;
-  }
-  .bullet-item {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-    background: rgba(30, 41, 59, 0.65);
-    border-left: 5px solid #2563EB;
-    padding: 20px 26px;
-    border-radius: 16px;
-    font-size: 26px;
-    font-weight: 600;
-    color: #E2E8F0;
-  }
-  .num {
-    min-width: 40px;
-    height: 40px;
-    border-radius: 10px;
-    background: linear-gradient(135deg, #2563EB, #38BDF8);
-    color: #FFFFFF;
-    font-size: 20px;
-    font-weight: 800;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    border-top: 1px solid rgba(148, 163, 184, 0.2);
-    padding-top: 26px;
-    z-index: 2;
-  }
-  .pro-tip {
-    font-size: 21px;
-    color: #38BDF8;
-    font-weight: 600;
-    max-width: 740px;
-  }
-  .cta-tag {
-    font-size: 19px;
-    font-weight: 700;
-    color: #FFFFFF;
-    background: #2563EB;
-    padding: 12px 24px;
-    border-radius: 12px;
-  }
+  .wb-header { display: flex; align-items: center; justify-content: space-between; z-index: 2; }
+  .wb-brand-wrap { display: flex; align-items: center; gap: 18px; }
+  .wb-brand-logo { width: 66px; height: 66px; object-fit: contain; border-radius: 14px; }
+  .wb-logo-fallback { width: 64px; height: 64px; border-radius: 16px; background: linear-gradient(135deg, #2563EB, #38BDF8); display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 900; }
+  .wb-brand-name { font-size: 30px; font-weight: 800; letter-spacing: 0.5px; color: #FFFFFF; }
+  .wb-brand-sub { font-size: 15px; color: #94A3B8; letter-spacing: 1px; text-transform: uppercase; }
+  .wb-pill { background: rgba(37, 99, 235, 0.2); border: 1px solid rgba(56, 189, 248, 0.45); color: #38BDF8; padding: 12px 24px; border-radius: 999px; font-size: 17px; font-weight: 700; letter-spacing: 1.5px; }
+  .wb-canvas-stage { z-index: 2; width: 100%; max-height: 700px; display: flex; flex-direction: column; justify-content: center; }
+  .wb-footer { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid rgba(148, 163, 184, 0.2); padding-top: 24px; z-index: 2; }
+  .wb-pro-tip { font-size: 21px; color: #38BDF8; font-weight: 600; max-width: 740px; }
+  .wb-cta-tag { font-size: 19px; font-weight: 700; color: #FFFFFF; background: #2563EB; padding: 12px 24px; border-radius: 12px; }
 </style>
 </head>
 <body>
-  <div class="grid-overlay"></div>
-  <div class="header">
-    <div class="brand-wrap">
-      ${logoHtml}
-      <div>
-        <div class="brand-name">Webomize</div>
-        <div class="brand-sub">Software & AI Agency</div>
-      </div>
-    </div>
-    <div class="pill">${post.badge}</div>
+  <div class="wb-grid-overlay"></div>
+  ${headerHtml}
+  <div class="wb-canvas-stage">
+    ${inner}
   </div>
-
-  <div class="main-card">
-    <div class="headline">${post.headline}</div>
-    <div class="bullets">
-      <div class="bullet-item"><span class="num">01</span><span>${post.bullet_1}</span></div>
-      <div class="bullet-item"><span class="num">02</span><span>${post.bullet_2}</span></div>
-      <div class="bullet-item"><span class="num">03</span><span>${post.bullet_3}</span></div>
-    </div>
-  </div>
-
-  <div class="footer">
-    <div class="pro-tip">${post.pro_tip}</div>
-    <div class="cta-tag">@webomize_official</div>
-  </div>
+  ${footerHtml}
 </body>
 </html>`;
 
@@ -327,7 +225,6 @@ async function renderWebomizeCard(post) {
 
   fs.writeFileSync('./latest-post.jpg', buffer);
 
-  // GitHub API ke zariye direct public image URL banana (100% reliable for Instagram)
   const repo = process.env.GITHUB_REPOSITORY || 'MuneebRana875/webomize-n8n';
   const ghToken = process.env.GITHUB_TOKEN;
   const apiUrl = `https://api.github.com/repos/${repo}/contents/latest-post.jpg`;
@@ -452,7 +349,7 @@ async function publishToLinkedIn(imageBuffer, text) {
 
 async function main() {
   const post = await generatePost();
-  console.log('Generated New Idea:', post.topic);
+  console.log('Generated New Idea:', post.topic, '| Layout:', post.layout_concept);
 
   const { buffer, publicUrl } = await renderWebomizeCard(post);
   console.log('Rendered Branded Card:', publicUrl);
@@ -465,6 +362,9 @@ async function main() {
 
   pastTopics.push(post.topic);
   fs.writeFileSync('./topics.json', JSON.stringify(pastTopics, null, 2));
+
+  pastLayouts.push(post.layout_concept);
+  fs.writeFileSync('./layouts.json', JSON.stringify(pastLayouts, null, 2));
 }
 
 main();
