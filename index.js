@@ -115,211 +115,234 @@ Return ONLY valid JSON with these exact keys:
 
 // Webomize Brand Color Palette (#060B19 Navy, #2563EB Royal Blue, #38BDF8 Cyan) + Real Logo Render
 async function renderWebomizeCard(post) {
-  let logoHtml = `<div class="logo-fallback">W</div>`;
-  if (fs.existsSync('./logo.png')) {
-    const logoBase64 = fs.readFileSync('./logo.png').toString('base64');
-    logoHtml = `<img src="data:image/png;base64,${logoBase64}" class="brand-logo" />`;
-  }
-
-  const html = `<!DOCTYPE html>
-<html>
-<head>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    width: 1080px;
-    height: 1080px;
-    background: radial-gradient(circle at 85% 15%, rgba(37, 99, 235, 0.28) 0%, rgba(6, 11, 25, 1) 55%),
-                radial-gradient(circle at 15% 88%, rgba(56, 189, 248, 0.18) 0%, rgba(6, 11, 25, 1) 50%),
-                #060B19;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
-    color: #F8FAFC;
-    padding: 68px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    position: relative;
-    overflow: hidden;
-  }
-  .grid-overlay {
-    position: absolute;
-    inset: 0;
-    background-image: linear-gradient(rgba(56, 189, 248, 0.05) 1px, transparent 1px),
-                      linear-gradient(90deg, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
-    background-size: 54px 54px;
-    pointer-events: none;
-  }
-  .header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    z-index: 2;
-  }
-  .brand-wrap {
-    display: flex;
-    align-items: center;
-    gap: 18px;
-  }
-  .brand-logo {
-    width: 68px;
-    height: 68px;
-    object-fit: contain;
-    border-radius: 14px;
-  }
-  .logo-fallback {
-    width: 64px;
-    height: 64px;
-    border-radius: 16px;
-    background: linear-gradient(135deg, #2563EB, #38BDF8);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 36px;
-    font-weight: 900;
-  }
-  .brand-name {
-    font-size: 30px;
-    font-weight: 800;
-    letter-spacing: 0.5px;
-    color: #FFFFFF;
-  }
-  .brand-sub {
-    font-size: 15px;
-    color: #94A3B8;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-  }
-  .pill {
-    background: rgba(37, 99, 235, 0.2);
-    border: 1px solid rgba(56, 189, 248, 0.45);
-    color: #38BDF8;
-    padding: 12px 24px;
-    border-radius: 999px;
-    font-size: 17px;
-    font-weight: 700;
-    letter-spacing: 1.5px;
-  }
-  .main-card {
-    background: rgba(15, 23, 42, 0.72);
-    border: 1px solid rgba(56, 189, 248, 0.22);
-    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
-    border-radius: 32px;
-    padding: 56px;
-    z-index: 2;
-  }
-  .headline {
-    font-size: 54px;
-    font-weight: 800;
-    line-height: 1.18;
-    letter-spacing: -0.8px;
-    background: linear-gradient(180deg, #FFFFFF 40%, #BAE6FD 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    margin-bottom: 40px;
-  }
-  .bullets {
-    display: flex;
-    flex-direction: column;
-    gap: 22px;
-  }
-  .bullet-item {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-    background: rgba(30, 41, 59, 0.65);
-    border-left: 5px solid #2563EB;
-    padding: 20px 26px;
-    border-radius: 16px;
-    font-size: 26px;
-    font-weight: 600;
-    color: #E2E8F0;
-  }
-  .num {
-    min-width: 40px;
-    height: 40px;
-    border-radius: 10px;
-    background: linear-gradient(135deg, #2563EB, #38BDF8);
-    color: #FFFFFF;
-    font-size: 20px;
-    font-weight: 800;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    border-top: 1px solid rgba(148, 163, 184, 0.2);
-    padding-top: 26px;
-    z-index: 2;
-  }
-  .pro-tip {
-    font-size: 21px;
-    color: #38BDF8;
-    font-weight: 600;
-    max-width: 740px;
-  }
-  .cta-tag {
-    font-size: 19px;
-    font-weight: 700;
-    color: #FFFFFF;
-    background: #2563EB;
-    padding: 12px 24px;
-    border-radius: 12px;
-  }
-</style>
-</head>
-<body>
-  <div class="grid-overlay"></div>
-  <div class="header">
-    <div class="brand-wrap">
-      ${logoHtml}
-      <div>
-        <div class="brand-name">Webomize</div>
-        <div class="brand-sub">Software & AI Agency</div>
+    let logoHtml = `<div class="logo-fallback">W</div>`;
+    if (fs.existsSync('./logo.png')) {
+      const logoBase64 = fs.readFileSync('./logo.png').toString('base64');
+      logoHtml = `<img src="data:image/png;base64,${logoBase64}" class="brand-logo" />`;
+    }
+  
+    const html = `<!DOCTYPE html>
+  <html>
+  <head>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 1080px;
+      height: 1080px;
+      background: radial-gradient(circle at 85% 15%, rgba(37, 99, 235, 0.28) 0%, rgba(6, 11, 25, 1) 55%),
+                  radial-gradient(circle at 15% 88%, rgba(56, 189, 248, 0.18) 0%, rgba(6, 11, 25, 1) 50%),
+                  #060B19;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
+      color: #F8FAFC;
+      padding: 68px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+    .grid-overlay {
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(rgba(56, 189, 248, 0.05) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
+      background-size: 54px 54px;
+      pointer-events: none;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 2;
+    }
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .brand-logo {
+      width: 68px;
+      height: 68px;
+      object-fit: contain;
+      border-radius: 14px;
+    }
+    .logo-fallback {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #2563EB, #38BDF8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      font-weight: 900;
+    }
+    .brand-name {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: #FFFFFF;
+    }
+    .brand-sub {
+      font-size: 15px;
+      color: #94A3B8;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .pill {
+      background: rgba(37, 99, 235, 0.2);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #38BDF8;
+      padding: 12px 24px;
+      border-radius: 999px;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+    }
+    .main-card {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
+      border-radius: 32px;
+      padding: 56px;
+      z-index: 2;
+    }
+    .headline {
+      font-size: 54px;
+      font-weight: 800;
+      line-height: 1.18;
+      letter-spacing: -0.8px;
+      background: linear-gradient(180deg, #FFFFFF 40%, #BAE6FD 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 40px;
+    }
+    .bullets {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+    .bullet-item {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      background: rgba(30, 41, 59, 0.65);
+      border-left: 5px solid #2563EB;
+      padding: 20px 26px;
+      border-radius: 16px;
+      font-size: 26px;
+      font-weight: 600;
+      color: #E2E8F0;
+    }
+    .num {
+      min-width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563EB, #38BDF8);
+      color: #FFFFFF;
+      font-size: 20px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid rgba(148, 163, 184, 0.2);
+      padding-top: 26px;
+      z-index: 2;
+    }
+    .pro-tip {
+      font-size: 21px;
+      color: #38BDF8;
+      font-weight: 600;
+      max-width: 740px;
+    }
+    .cta-tag {
+      font-size: 19px;
+      font-weight: 700;
+      color: #FFFFFF;
+      background: #2563EB;
+      padding: 12px 24px;
+      border-radius: 12px;
+    }
+  </style>
+  </head>
+  <body>
+    <div class="grid-overlay"></div>
+    <div class="header">
+      <div class="brand-wrap">
+        ${logoHtml}
+        <div>
+          <div class="brand-name">Webomize</div>
+          <div class="brand-sub">Software & AI Agency</div>
+        </div>
+      </div>
+      <div class="pill">${post.badge}</div>
+    </div>
+  
+    <div class="main-card">
+      <div class="headline">${post.headline}</div>
+      <div class="bullets">
+        <div class="bullet-item"><span class="num">01</span><span>${post.bullet_1}</span></div>
+        <div class="bullet-item"><span class="num">02</span><span>${post.bullet_2}</span></div>
+        <div class="bullet-item"><span class="num">03</span><span>${post.bullet_3}</span></div>
       </div>
     </div>
-    <div class="pill">${post.badge}</div>
-  </div>
-
-  <div class="main-card">
-    <div class="headline">${post.headline}</div>
-    <div class="bullets">
-      <div class="bullet-item"><span class="num">01</span><span>${post.bullet_1}</span></div>
-      <div class="bullet-item"><span class="num">02</span><span>${post.bullet_2}</span></div>
-      <div class="bullet-item"><span class="num">03</span><span>${post.bullet_3}</span></div>
+  
+    <div class="footer">
+      <div class="pro-tip">💡 ${post.pro_tip}</div>
+      <div class="cta-tag">@webomize_official</div>
     </div>
-  </div>
-
-  <div class="footer">
-    <div class="pro-tip">💡 ${post.pro_tip}</div>
-    <div class="cta-tag">@webomize_official</div>
-  </div>
-</body>
-</html>`;
-
-  const browser = await puppeteer.launch({
-    args: ['--no-sandbox', '--disable-setuid-sandbox']
-  });
-  const page = await browser.newPage();
-  await page.setViewport({ width: 1080, height: 1080, deviceScaleFactor: 1 });
-  await page.setContent(html, { waitUntil: 'networkidle0' });
-  const buffer = await page.screenshot({ type: 'jpeg', quality: 95 });
-  await browser.close();
-
-  // Static fast host for Instagram API
-  const form = new FormData();
-  form.append('reqtype', 'fileupload');
-  form.append('time', '1h');
-  form.append('fileToUpload', new Blob([buffer], { type: 'image/jpeg' }), 'webomize-post.jpg');
-  const hostRes = await fetch('https://litterbox.catbox.moe/resources/internals/api.php', {
-    method: 'POST',
-    body: form
-  });
-  const publicUrl = (await hostRes.text()).trim();
-  return { buffer, publicUrl };
-}
+  </body>
+  </html>`;
+  
+    const browser = await puppeteer.launch({
+      args: ['--no-sandbox', '--disable-setuid-sandbox']
+    });
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1080, height: 1080, deviceScaleFactor: 1 });
+    await page.setContent(html, { waitUntil: 'networkidle0' });
+    const buffer = await page.screenshot({ type: 'jpeg', quality: 95 });
+    await browser.close();
+  
+    fs.writeFileSync('./latest-post.jpg', buffer);
+  
+    // GitHub API ke zariye direct public image URL banana (100% reliable for Instagram)
+    const repo = process.env.GITHUB_REPOSITORY || 'MuneebRana875/webomize-n8n';
+    const ghToken = process.env.GITHUB_TOKEN;
+    const apiUrl = `https://api.github.com/repos/${repo}/contents/latest-post.jpg`;
+  
+    let sha;
+    const existing = await fetch(apiUrl, {
+      headers: { Authorization: `Bearer ${ghToken}`, 'User-Agent': 'WebomizeBot' }
+    });
+    if (existing.ok) {
+      const existingData = await existing.json();
+      sha = existingData.sha;
+    }
+  
+    const uploadRes = await fetch(apiUrl, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${ghToken}`,
+        'Content-Type': 'application/json',
+        'User-Agent': 'WebomizeBot'
+      },
+      body: JSON.stringify({
+        message: 'Update latest post card',
+        content: buffer.toString('base64'),
+        ...(sha ? { sha } : {})
+      })
+    });
+    const uploadData = await uploadRes.json();
+    const commitSha = uploadData.commit?.sha || 'main';
+    const publicUrl = `https://raw.githubusercontent.com/${repo}/${commitSha}/latest-post.jpg`;
+  
+    return { buffer, publicUrl };
+  }
 
 async function publishToFacebook(imageBuffer, caption) {
   const pageId = process.env.FB_PAGE_ID;

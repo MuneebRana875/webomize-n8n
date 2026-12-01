@@ -25,10 +25,12 @@ jobs:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           LINKEDIN_ACCESS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN }}
           LINKEDIN_ORG_URN: ${{ secrets.LINKEDIN_ORG_URN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Save Posted Topic History
         run: |
           git config user.name "Webomize Bot"
           git config user.email "bot@webomize.com"
-          git add topics.json
-          git commit -m "Log posted topic" || exit 0
+          git add topics.json latest-post.jpg
+          git commit -m "Log posted topic & card" || exit 0
           git push
