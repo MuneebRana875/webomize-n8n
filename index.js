@@ -225,39 +225,6 @@ async function renderWebomizeCard(post) {
 
   fs.writeFileSync('./latest-post.jpg', buffer);
 
-  const repo = process.env.GITHUB_REPOSITORY || 'MuneebRana875/webomize-n8n';
-  const ghToken = process.env.GITHUB_TOKEN;
-  const apiUrl = `https://api.github.com/repos/${repo}/contents/latest-post.jpg`;
-
-  let sha;
-  const existing = await fetch(apiUrl, {
-    headers: { Authorization: `Bearer ${ghToken}`, 'User-Agent': 'WebomizeBot' }
-  });
-  if (existing.ok) {
-    const existingData = await existing.json();
-    sha = existingData.sha;
-  }
-
-  const uploadRes = await fetch(apiUrl, {
-    method: 'PUT',
-    headers: {
-      Authorization: `Bearer ${ghToken}`,
-      'Content-Type': 'application/json',
-      'User-Agent': 'WebomizeBot'
-    },
-    body: JSON.stringify({
-      message: 'Update latest post card',
-      content: buffer.toString('base64'),
-      ...(sha ? { sha } : {})
-    })
-  });
-  const uploadData = await uploadRes.json();
-  const commitSha = uploadData.commit?.sha || 'main';
-  const publicUrl = `https://raw.githubusercontent.com/${repo}/${commitSha}/latest-post.jpg`;
-
-  return { buffer, publicUrl };
-}
-
 async function publishToFacebook(imageBuffer, caption) {
   const pageId = process.env.FB_PAGE_ID;
   const token = process.env.META_ACCESS_TOKEN;
