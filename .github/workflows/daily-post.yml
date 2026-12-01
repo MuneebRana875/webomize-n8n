@@ -1,0 +1,34 @@
+name: Webomize Daily Auto Post
+
+on:
+  schedule:
+    # Roz subah 11:00 AM PKT (06:00 UTC) chalega
+    - cron: '0 6 * * *'
+  workflow_dispatch: # Manual test button ke liye
+
+permissions:
+  contents: write
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install
+      - run: node index.js
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          LINKEDIN_ACCESS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN }}
+          LINKEDIN_ORG_URN: ${{ secrets.LINKEDIN_ORG_URN }}
+      - name: Save Posted Topic History
+        run: |
+          git config user.name "Webomize Bot"
+          git config user.email "bot@webomize.com"
+          git add topics.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Log daily topic" && git push)
