@@ -45,94 +45,114 @@ async function fetchLiveTrends() {
     ? trends.slice(0, 15).join('\n')
     : 'AI voice & WhatsApp agents, custom SaaS MVPs, white-label agency scaling, AI search visibility (AEO), automated client onboarding';
 }
-
 async function generatePost() {
-  const liveTrends = await fetchLiveTrends();
-  console.log('Fetched Live Trends:\n', liveTrends);
-
-  const prompt = `You are Muneeb, Founder & Principal Product Designer at Webomize — a full-stack web development (MERN, Next.js, WordPress), AI chatbot/automation, and white-label software engineering agency.
-
-LIVE TRENDING BUSINESS & TECH SIGNALS:
----
-${liveTrends}
----
-
-PREVIOUSLY POSTED TOPICS (NEVER REPEAT):
-${JSON.stringify(pastTopics.slice(-60))}
-
-PREVIOUSLY USED VISUAL LAYOUT CONCEPTS (DO NOT REPEAT THESE STRUCTURES):
-${JSON.stringify(pastLayouts.slice(-15))}
-
-TASK:
-1. Pick ONE high-value, timely topic inspired by the live trends that attracts **business owners, startup founders, and digital agency owners** looking for a software or AI partner.
-2. Invent a **completely fresh, bespoke visual card design** (HTML/CSS inside a 1080x1080 dark canvas) tailored specifically to explain that topic visually — e.g. an executive memo card, an ROI benchmark bar chart, a 2-column decision matrix, an architectural system diagram with SVG connectors, a bold typographic quote/stat poster, a terminal/workflow preview, or a checklist scorecard. NEVER default to a generic 3-item vertical list!
-
-STRICT DESIGN & COPY RULES:
-- **Brand Identity:** Canvas is 1080x1080px, dark midnight navy (#060B19) background, Electric Royal Blue (#2563EB), Cyan (#38BDF8), Slate (#0F172A / #1E293B), and crisp White (#F8FAFC).
-- **Header & Footer Placeholders:** Include exact tokens {{HEADER}} at the top and {{FOOTER}} at the bottom of your body container so the real Webomize logo and footer bar inject cleanly. Keep your middle custom visual container within ~680px height so nothing overflows 1080x1080.
-- **Buyer-Focused Language:** Zero developer textbook jargon (ban: hydration, TTFB, LCP, boilerplate, paradigm, synergy). Focus on revenue, lead conversion, operational speed, payroll savings, and AI leverage.
-- **Zero Hype:** Ban "game-changer", "skyrocket", "unlock", "crush it", "elevate", "crowded market".
-- **Caption vs. Card:** Do NOT repeat the card's exact text in the caption. Write clean paragraphs separated by \\n\\n.
-
-Return ONLY a raw JSON object (no markdown fences) with these exact keys:
-{
-  "topic": "Short 4-6 word unique topic title",
-  "layout_concept": "3-5 word name of the unique visual layout you invented (e.g. 'Asymmetric ROI Bar Comparison')",
-  "badge": "2-3 WORD UPPERCASE CATEGORY TAG",
-  "pro_tip": "One sharp 9-12 word founder insight for the bottom bar",
-  "card_inner_html": "Complete valid HTML + <style> block for the middle visual section (between {{HEADER}} and {{FOOTER}}). Use clean modern CSS flexbox/grid/SVG, large readable fonts (22px-56px), high contrast, and zero external images or fonts.",
-  "linkedin_post": "140-180 word executive B2B post with clean paragraph breaks (\\n\\n): 1 scroll-stopping business observation, 3 tactical takeaways using '—', and a calm closing inviting founders/agencies to message Webomize. End with 3 hashtags.",
-  "meta_caption": "65-85 word crisp caption for Instagram & Facebook with clean paragraph breaks (\\n\\n): 1 sharp hook about a real business bottleneck, 2-3 lines on how custom web/AI engineering solves it, and a direct CTA to DM Webomize. End with 4 hashtags."
-}`;
-
-  const modelsRes = await fetch('https://api.groq.com/openai/v1/models', {
-    headers: { 'Authorization': `Bearer ${process.env.GROQ_API_KEY}` }
-  });
-  const modelsData = await modelsRes.json();
-  const availableIds = (modelsData.data || []).map(m => m.id);
-
-  const candidateModels = [
-    'meta-llama/llama-4-maverick-17b-128e-instruct',
-    'meta-llama/llama-4-scout-17b-16e-instruct',
-    'llama-3.3-70b-specdec',
-    'qwen-qwq-32b',
-    'llama-3.1-8b-instant',
-    ...availableIds.filter(id => !id.includes('whisper') && !id.includes('guard') && !id.includes('gpt-oss'))
-  ].filter((v, i, a) => availableIds.includes(v) && a.indexOf(v) === i);
-
-  for (const model of candidateModels) {
-    try {
-      console.log('Trying Groq Model:', model);
-      const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          model,
-          messages: [{ role: 'user', content: prompt }],
-          temperature: 0.9
-        })
-      });
-
-      const data = await response.json();
-      const rawText = data?.choices?.[0]?.message?.content || '';
-      const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        const parsed = JSON.parse(jsonMatch[0]);
-        if (parsed.topic && parsed.card_inner_html && parsed.meta_caption) {
-          return parsed;
+    const liveTrends = await fetchLiveTrends();
+    console.log('Fetched Live Trends:\n', liveTrends);
+  
+    const prompt = `You are Muneeb, Founder & Principal Product Designer at Webomize — a full-stack web development (MERN, Next.js, WordPress), AI chatbot/automation, and white-label software engineering agency.
+  
+  LIVE TRENDING BUSINESS & TECH SIGNALS:
+  ---
+  ${liveTrends}
+  ---
+  
+  PREVIOUSLY POSTED TOPICS (NEVER REPEAT):
+  ${JSON.stringify(pastTopics.slice(-60))}
+  
+  PREVIOUSLY USED VISUAL LAYOUT CONCEPTS (DO NOT REPEAT THESE STRUCTURES):
+  ${JSON.stringify(pastLayouts.slice(-15))}
+  
+  TASK:
+  1. Pick ONE high-value, timely topic inspired by the live trends that attracts **business owners, startup founders, and digital agency owners** looking for a software or AI partner.
+  2. Invent a **completely fresh, bespoke visual card design** (HTML/CSS inside a 1080x1080 dark canvas) tailored specifically to explain that topic visually — e.g. an executive memo card, an ROI benchmark bar chart, a 2-column decision matrix, an architectural system diagram with SVG connectors, a bold typographic quote/stat poster, a terminal/workflow preview, or a checklist scorecard. NEVER default to a generic 3-item vertical list!
+  
+  STRICT DESIGN & COPY RULES:
+  - **Brand Identity:** Dark midnight navy (#060B19) background, Electric Royal Blue (#2563EB), Cyan (#38BDF8), Slate (#0F172A / #1E293B), and crisp White (#F8FAFC).
+  - **Fit Inside 680px Height:** Keep your middle custom visual container compact (max-height 680px) so nothing overflows 1080x1080. Do NOT include header or footer—only the middle visual section.
+  - **Buyer-Focused Language:** Zero developer textbook jargon (ban: hydration, TTFB, LCP, boilerplate, paradigm, synergy). Focus on revenue, lead conversion, operational speed, payroll savings, and AI leverage.
+  - **Zero Hype:** Ban "game-changer", "skyrocket", "unlock", "crush it", "elevate", "crowded market".
+  - **Caption vs. Card:** Do NOT repeat the card's exact text in the caption. Write clean paragraphs separated by blank lines.
+  
+  Output using ONLY these exact tags (no markdown code fences):
+  
+  <TOPIC>Short 4-6 word unique topic title</TOPIC>
+  <LAYOUT>3-5 word name of the unique visual layout you invented</LAYOUT>
+  <BADGE>2-3 WORD UPPERCASE CATEGORY TAG</BADGE>
+  <PRO_TIP>One sharp 9-12 word founder insight for the bottom bar</PRO_TIP>
+  <HTML>
+  Complete valid HTML + <style> block for the middle visual section. Use clean modern CSS flexbox/grid/SVG, large readable fonts (22px-56px), high contrast, and zero external images or fonts.
+  </HTML>
+  <LINKEDIN>
+  140-180 word executive B2B post with clean blank lines between paragraphs: 1 scroll-stopping business observation, 3 tactical takeaways using '—', and a calm closing inviting founders/agencies to message Webomize. End with 3 hashtags.
+  </LINKEDIN>
+  <META>
+  65-85 word crisp caption for Instagram & Facebook with clean blank lines between paragraphs: 1 sharp hook about a real business bottleneck, 2-3 lines on how custom web/AI engineering solves it, and a direct CTA to DM Webomize. End with 4 hashtags.
+  </META>`;
+  
+    const modelsRes = await fetch('https://api.groq.com/openai/v1/models', {
+      headers: { 'Authorization': `Bearer ${process.env.GROQ_API_KEY}` }
+    });
+    const modelsData = await modelsRes.json();
+    const availableIds = (modelsData.data || []).map(m => m.id);
+  
+    const blockedKeywords = ['whisper', 'guard', 'orpheus', 'tts', 'safeguard', 'allam', 'gpt-oss'];
+    const preferred = [
+      'llama-3.3-70b-versatile',
+      'meta-llama/llama-4-maverick-17b-128e-instruct',
+      'meta-llama/llama-4-scout-17b-16e-instruct',
+      'qwen/qwen3-32b',
+      'llama-3.1-8b-instant'
+    ];
+  
+    const candidateModels = [
+      ...preferred,
+      ...availableIds.filter(id => !blockedKeywords.some(k => id.toLowerCase().includes(k)))
+    ].filter((v, i, a) => availableIds.includes(v) && a.indexOf(v) === i);
+  
+    const extractTag = (text, tag) => {
+      const match = text.match(new RegExp(`<${tag}>([\\s\\S]*?)<\\/${tag}>`, 'i'));
+      return match ? match[1].trim() : '';
+    };
+  
+    for (const model of candidateModels) {
+      try {
+        console.log('Trying Groq Model:', model);
+        const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            model,
+            messages: [{ role: 'user', content: prompt }],
+            temperature: 0.85,
+            max_tokens: 3000
+          })
+        });
+  
+        const data = await response.json();
+        const rawText = data?.choices?.[0]?.message?.content || '';
+  
+        const topic = extractTag(rawText, 'TOPIC');
+        const layout_concept = extractTag(rawText, 'LAYOUT') || 'Custom Executive Card';
+        const badge = extractTag(rawText, 'BADGE') || 'WEBOMIZE INSIGHT';
+        const pro_tip = extractTag(rawText, 'PRO_TIP') || 'Engineering growth systems for modern agencies and founders.';
+        const card_inner_html = extractTag(rawText, 'HTML');
+        const linkedin_post = extractTag(rawText, 'LINKEDIN');
+        const meta_caption = extractTag(rawText, 'META');
+  
+        if (topic && card_inner_html && meta_caption) {
+          return { topic, layout_concept, badge, pro_tip, card_inner_html, linkedin_post, meta_caption };
         }
+        console.log(`Model ${model} missed required tags, trying next...`);
+      } catch (err) {
+        console.log(`Model ${model} error:`, err.message);
       }
-      console.log(`Model ${model} returned invalid JSON, trying next...`);
-    } catch (err) {
-      console.log(`Model ${model} error:`, err.message);
     }
+  
+    throw new Error('All Groq models failed to generate valid post tags');
   }
-
-  throw new Error('All Groq models failed to generate valid JSON');
-}
 
 async function renderWebomizeCard(post) {
   let logoHtml = `<div class="wb-logo-fallback">W</div>`;
