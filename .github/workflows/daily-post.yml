@@ -31,6 +31,6 @@ jobs:
         run: |
           git config user.name "Webomize Bot"
           git config user.email "bot@webomize.com"
-          git add topics.json latest-post.jpg
+          git add topics.json layouts.json latest-post.jpg
           git commit -m "Log posted topic & card" || exit 0
           git push
