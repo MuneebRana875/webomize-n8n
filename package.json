@@ -1,8 +1,15 @@
 {
-    "name": "webomize-auto-poster",
-    "version": "2.0.0",
-    "type": "module",
-    "dependencies": {
-      "puppeteer": "^23.0.0"
-    }
+  "name": "webomize-auto-poster",
+  "version": "2.1.0",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dry-run": "node src/index.js --dry-run",
+    "test": "node --test tests/*.test.js",
+    "check": "node --check index.js && node --check src/index.js && node --check src/config.js && node --check src/utils/http.js && node --check src/utils/logger.js && node --check src/services/generator.js && node --check src/services/renderer.js && node --check src/services/publishers.js && node --check src/services/githubUpload.js && node --check src/services/trends.js && node --check src/services/history.js && node --check tests/pipeline.test.js"
+  },
+  "dependencies": {
+    "puppeteer": "^23.0.0"
   }
+}

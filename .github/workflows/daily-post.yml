@@ -4,20 +4,52 @@ on:
   schedule:
     - cron: '0 6 * * *'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Generate & render card without publishing to social channels'
+        type: boolean
+        default: false
+      topic:
+        description: 'Optional custom topic override'
+        type: string
+        default: ''
 
 permissions:
   contents: write
 
+concurrency:
+  group: webomize-daily-post
+  cancel-in-progress: false
+
 jobs:
   post:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - run: npm install
-      - run: node index.js
+
+      - name: Cache Puppeteer Browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/puppeteer
+          key: puppeteer-${{ runner.os }}-${{ hashFiles('package.json') }}
+          restore-keys: |
+            puppeteer-${{ runner.os }}-
+
+      - name: Install Dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run Syntax Check & Tests
+        run: npm run check && npm test
+
+      - name: Generate & Publish Post
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
@@ -27,10 +59,29 @@ jobs:
           LINKEDIN_ORG_URN: ${{ secrets.LINKEDIN_ORG_URN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
+          FORCED_TOPIC: ${{ inputs.topic || '' }}
+        run: node src/index.js
+
+      - name: Upload Rendered Card Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: webomize-card-${{ github.run_number }}
+          path: latest-post.jpg
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Save Posted Topic History
+        if: ${{ always() && !inputs.dry_run }}
         run: |
           git config user.name "Webomize Bot"
           git config user.email "bot@webomize.com"
           git add topics.json layouts.json latest-post.jpg
-          git commit -m "Log posted topic & card" || exit 0
+          if git diff --cached --quiet; then
+            echo "No history or card changes to commit."
+            exit 0
+          fi
+          git commit -m "Log posted topic & card [skip ci]"
+          git pull --rebase origin main
           git push
